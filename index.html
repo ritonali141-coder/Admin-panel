@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RITON ADMIN PANEL</title>
+<style>
+  :root {
+    --bg: #07070e; --bg-elevated: #0e0e19; --card: #141424; --border: rgba(255, 255, 255, 0.08);
+    --text: #f1f5f9; --muted: #94a3b8; --cyan: #00f2fe; --cyan-glow: rgba(0, 242, 254, 0.35);
+    --purple: #7c3aed; --blue: #3b82f6; --pink: #e11d8a; --magenta: #d946ef;
+    --green: #10b981; --red: #ef4444; --amber: #f59e0b; --radius: 14px; --sidebar-w: 270px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif; }
+  html, body { background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--blue), var(--purple)); border-radius: 99px; }
+
+  .auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 20% 20%, rgba(0, 242, 254, 0.12), transparent 40%), radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.18), transparent 45%), var(--bg); }
+  .auth-card { width: 100%; max-width: 420px; background: rgba(20, 20, 36, 0.92); border: 1px solid rgba(0, 242, 254, 0.25); border-radius: 20px; padding: 28px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 30px rgba(0, 242, 254, 0.08); backdrop-filter: blur(12px); }
+  .auth-brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 22px; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: var(--bg); padding: 5px; border-radius: 12px; margin-bottom: 20px; border: 1px solid var(--border); }
+  .auth-tab { padding: 10px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  .auth-tab.active { background: linear-gradient(90deg, var(--blue), var(--purple)); color: #fff; box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4); }
+  .auth-note { margin-top: 14px; font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; }
+
+  .app { display: flex; min-height: 100vh; }
+  .hidden { display: none !important; }
+  .sidebar { width: var(--sidebar-w); background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0; z-index: 50; overflow-y: auto; transition: transform 0.25s ease; }
+  .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(3px); z-index: 40; }
+  .sidebar-overlay.show { display: block; }
+  .brand { display: flex; align-items: center; justify-content: space-between; padding: 18px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg-elevated); z-index: 2; }
+  .brand-left { display: flex; align-items: center; gap: 10px; }
+  .brand-logo { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--cyan); box-shadow: 0 0 14px var(--cyan-glow); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px; color: var(--cyan); background: radial-gradient(circle, rgba(0,242,254,0.18), transparent); flex-shrink: 0; }
+  .brand-title { font-size: 15px; font-weight: 900; letter-spacing: 0.6px; color: var(--cyan); text-shadow: 0 0 12px var(--cyan-glow); line-height: 1.1; }
+  .brand-sub { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .close-btn { display: none; background: transparent; border: none; color: var(--text); cursor: pointer; padding: 6px; border-radius: 8px; }
+  .nav { padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 4px; }
+  .nav-section { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; color: var(--cyan); text-transform: uppercase; padding: 14px 12px 6px; }
+  .nav-item { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-radius: 12px; border: none; background: transparent; color: #cbd5e1; font-size: 14px; font-weight: 500; cursor: pointer; text-align: left; transition: all 0.18s ease; }
+  .nav-item-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.9; }
+  .nav-item:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .nav-item.active { background: linear-gradient(90deg, #3b82f6, #7c3aed, #a855f7); color: #fff; font-weight: 700; box-shadow: 0 4px 18px rgba(124, 58, 237, 0.45); }
+  .nav-item.danger { color: #f87171; }
+  .badge { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+  .badge-red { background: var(--red); color: #fff; }
+  .badge-cyan { background: var(--cyan); color: #050a14; }
+  .badge-pink { background: linear-gradient(90deg, var(--pink), var(--magenta)); color: #fff; }
+  .badge-amber { background: var(--amber); color: #09090b; }
+
+  .main { flex: 1; margin-left: var(--sidebar-w); display: flex; flex-direction: column; min-width: 0; }
+  .topbar { position: sticky; top: 0; z-index: 30; height: 68px; background: rgba(14, 14, 25, 0.88); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; gap: 12px; }
+  .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .menu-btn { display: none; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); width: 40px; height: 40px; border-radius: 10px; align-items: center; justify-content: center; cursor: pointer; }
+  .page-title { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .wallet-pill { display: flex; align-items: center; gap: 6px; background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.35); padding: 7px 14px; border-radius: 99px; font-size: 13px; font-weight: 800; color: var(--cyan); cursor: pointer; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--cyan); box-shadow: 0 0 12px var(--cyan-glow); background: linear-gradient(135deg, #0f172a, #1e1b4b); color: var(--cyan); font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; position: relative; flex-shrink: 0; }
+  .content { padding: 22px; max-width: 1280px; width: 100%; margin: 0 auto; }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .stat-value { font-size: 25px; font-weight: 900; color: #fff; }
+  .stat-sub { font-size: 11px; color: var(--cyan); margin-top: 6px; font-weight: 600; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+  .section-head h2 { font-size: 20px; font-weight: 800; }
+  .section-head p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 16px; border-radius: 10px; border: 1px solid transparent; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn-buy { background: linear-gradient(135deg, var(--pink), var(--magenta)); color: #fff; padding: 10px 22px; }
+  .btn-cyan { background: var(--cyan); color: #050a14; }
+  .btn-gradient { background: linear-gradient(90deg, var(--blue), var(--purple)); color: #fff; }
+  .btn-ghost { background: rgba(255,255,255,0.06); border-color: var(--border); color: var(--text); }
+  .btn-success { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #34d399; }
+  .btn-danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.35); color: #fca5a5; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+  .input, .select, .textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); color: #fff; padding: 11px 14px; border-radius: 10px; font-size: 14px; outline: none; }
+  .textarea { resize: vertical; min-height: 110px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .preset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .preset-btn { padding: 11px 8px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .preset-btn.selected { border-color: var(--cyan); color: var(--cyan); background: rgba(0, 242, 254, 0.1); }
+  .pay-methods { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+  .pay-opt { padding: 11px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); color: #cbd5e1; font-size: 13px; font-weight: 700; cursor: pointer; text-align: center; }
+  .pay-opt.selected { border-color: var(--magenta); background: rgba(217, 70, 239, 0.15); color: #fff; }
+
+  .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+  th { background: rgba(255,255,255,0.04); color: var(--muted); text-transform: uppercase; font-size: 11px; padding: 12px 16px; text-align: left; }
+  td { padding: 13px 16px; border-top: 1px solid var(--border); }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+  .tag-green { background: rgba(16,185,129,0.15); color: #34d399; }
+  .tag-amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
+  .tag-cyan { background: rgba(0,242,254,0.12); color: var(--cyan); }
+  .tag-red { background: rgba(239,68,68,0.15); color: #f87171; }
+  .tag-purple { background: rgba(124,58,237,0.2); color: #c4b5fd; }
+  .key-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--cyan); background: rgba(0,242,254,0.07); padding: 4px 8px; border-radius: 6px; font-size: 12px; }
+
+  .hero { background: linear-gradient(135deg, rgba(59,130,246,0.22), rgba(124,58,237,0.22), rgba(225,29,138,0.14)); border: 1px solid rgba(0,242,254,0.25); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .hero h1 { font-size: 23px; font-weight: 900; margin-bottom: 4px; }
+  .hero h1 span { color: var(--cyan); }
+
+  .tg-float { position: fixed; right: 20px; bottom: 20px; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #229ED9, #0088cc); color: #fff; display: flex; align-items: center; justify-content: center; z-index: 45; border: none; cursor: pointer; }
+  .toast-wrap { position: fixed; top: 80px; right: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast { background: #1a1a2e; border: 1px solid var(--cyan); color: #fff; padding: 12px 16px; border-radius: 12px; font-size: 13px; font-weight: 600; max-width: 320px; }
+  .toast.error { border-color: var(--red); color: #fecaca; }
+  .toast.success { border-color: var(--green); color: #a7f3d0; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 90; padding: 16px; }
+  .modal-backdrop.show { display: flex; }
+  .modal { background: var(--card); border: 1px solid rgba(0,242,254,0.3); border-radius: 16px; padding: 22px; width: 100%; max-width: 440px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+  @media (max-width: 1024px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .close-btn, .menu-btn { display: inline-flex; }
+    .main { margin-left: 0; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .preset-grid { grid-template-columns: repeat(2, 1fr); }
+    .content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <div class="brand-logo">RA</div>
+      <div>
+        <div class="brand-title" style="font-size:18px;">RITON ADMIN PANEL</div>
+        <div class="brand-sub">MULTI-USER RESELLER SYSTEM</div>
+      </div>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="window.switchAuthTab('login')">Login</button>
+      <button class="auth-tab" id="tabRegister" onclick="window.switchAuthTab('register')">Register</button>
+    </div>
+
+    <form id="loginForm" onsubmit="window.handleLogin(event)">
+      <div class="field"><label>Email Address</label><input class="input" type="email" id="loginEmail" required placeholder="you@example.com" /></div>
+      <div class="field"><label>Password</label><input class="input" type="password" id="loginPass" required placeholder="••••••••" /></div>
+      <button type="submit" class="btn btn-cyan" style="width:100%; padding:12px;">Sign In to Panel</button>
+    </form>
+
+    <form id="registerForm" class="hidden" onsubmit="window.handleRegister(event)">
+      <div class="field"><label>Full Name / Brand</label><input class="input" type="text" id="regName" required placeholder="e.g. Riton Official" /></div>
+      <div class="field"><label>Email Address</label><input class="input" type="email" id="regEmail" required placeholder="you@example.com" /></div>
+      <div class="field"><label>Password (min 6 chars)</label><input class="input" type="password" id="regPass" minlength="6" required placeholder="••••••••" /></div>
+      <button type="submit" class="btn btn-buy" style="width:100%; padding:12px;">Create Account</button>
+    </form>
+
+    <div class="auth-note" id="authStatus">First registered user automatically becomes the <strong>Main Owner (Super Admin)</strong>.</div>
+
+    <div style="margin-top:14px;">
+      <button type="button" class="btn btn-ghost" style="width:100%; padding:10px;" onclick="window.enterLocalOwnerMode()">
+        Continue in Local Owner Mode (Demo)
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="window.toggleSidebar(false)"></div>
+
+<div class="app hidden" id="appShell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-left">
+        <div class="brand-logo">RA</div>
+        <div>
+          <div class="brand-title">RITON ADMIN</div>
+          <div class="brand-sub" id="sidebarRoleText">RESELLER</div>
+        </div>
+      </div>
+      <button class="close-btn" onclick="window.toggleSidebar(false)" aria-label="Close Menu">✕</button>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-page="dashboard" onclick="window.navigate('dashboard')"><span class="nav-item-left">Dashboard</span></button>
+      <div id="ownerNavSection" class="hidden">
+        <div class="nav-section">Owner Controls</div>
+        <button class="nav-item" data-page="manage-users" onclick="window.navigate('manage-users')"><span class="nav-item-left">Manage Users</span><span class="badge badge-pink">OWNER</span></button>
+        <button class="nav-item" data-page="manage-panels" onclick="window.navigate('manage-panels')"><span class="nav-item-left">Add Panel / Keys</span><span class="badge badge-amber">OWNER</span></button>
+        <button class="nav-item" data-page="deposit-requests" onclick="window.navigate('deposit-requests')"><span class="nav-item-left">Deposit Requests</span><span class="badge badge-red" id="pendingDepositBadge">0</span></button>
+      </div>
+      <div class="nav-section">Management</div>
+      <button class="nav-item" data-page="deposit" onclick="window.navigate('deposit')"><span class="nav-item-left">Deposit (Min ₹1)</span></button>
+      <button class="nav-item" data-page="buy-keys" onclick="window.navigate('buy-keys')"><span class="nav-item-left">Buy Keys</span></button>
+      <button class="nav-item" data-page="my-keys" onclick="window.navigate('my-keys')"><span class="nav-item-left">My Keys</span></button>
+      <button class="nav-item" data-page="history" onclick="window.navigate('history')"><span class="nav-item-left">History</span></button>
+      <button class="nav-item danger" onclick="window.handleLogout()"><span class="nav-item-left">Logout</span></button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" onclick="window.toggleSidebar(true)" aria-label="Open Menu">☰</button>
+        <div class="page-title" id="pageTitle">Dashboard</div>
+        <span id="topOwnerBadge" class="badge badge-pink hidden">OWNER</span>
+      </div>
+      <div class="topbar-right">
+        <button class="wallet-pill" onclick="window.navigate('deposit')">Wallet: <span id="topBalance">₹0</span></button>
+        <div class="avatar" id="topAvatar">RA</div>
+      </div>
+    </header>
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<button class="tg-float" onclick="window.showToast('Telegram Support: @RitonAdminSupport', 'success')" title="Telegram Support">✈</button>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="modal-backdrop" id="balModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Adjust User Balance</h3><button class="btn btn-ghost btn-sm" onclick="window.closeModal('balModal')">✕</button></div>
+    <p id="balModalUser" style="font-size:13px; color:var(--muted); margin-bottom:14px;"></p>
+    <input type="hidden" id="balModalUid" />
+    <div class="field"><label>Amount (₹ INR)</label><input class="input" type="number" id="balModalAmt" min="1" step="any" /></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button class="btn btn-danger" onclick="window.adjustUserBalance(-1)">- Deduct ₹</button>
+      <button class="btn btn-success" onclick="window.adjustUserBalance(1)">+ Add ₹</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editPanelModal">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Panel</h3><button class="btn btn-ghost btn-sm" onclick="window.closeModal('editPanelModal')">✕</button></div>
+    <form onsubmit="window.saveEditPanel(event)">
+      <input type="hidden" id="editPanelId" />
+      <div class="field"><label>Panel Name</label><input class="input" id="editPanelName" required /></div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="field"><label>Duration</label><input class="input" id="editPanelDuration" required /></div>
+        <div class="field"><label>Price (₹)</label><input class="input" id="editPanelPrice" type="number" min="1" step="any" required /></div>
+      </div>
+      <div class="field"><label>Description</label><input class="input" id="editPanelDesc" required /></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" onclick="window.closeModal('editPanelModal')">Cancel</button>
+        <button type="submit" class="btn btn-cyan">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script type="module">
+const LOCAL_DB_KEY = 'riton_admin_panel_local_v1';
+const LOCAL_AUTH_KEY = 'riton_admin_local_auth_v1';
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'riton-admin-panel';
+
+let firebaseReady = false;
+let auth = null, db = null;
+let fbAuthFns = {}, fbDbFns = {};
+let currentUser = null, userProfile = null, currentPage = 'dashboard', selectedPayMethod = 'UPI / QR';
+let allUsers = [], allPanels = [], allDeposits = [], allMyKeys = [], allHistory = [], rawHistory = [], unsubs = [];
+let isLocalOwnerMode = false;
+
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmtINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+const genKey = (prefix = 'RITON') => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const seg = () => Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `${prefix}-${seg()}-${seg()}-${seg()}`;
+};
+
+window.showToast = (msg, type = 'info') => {
+  const wrap = document.getElementById('toastWrap');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => el.remove(), 3400);
+};
+window.toggleSidebar = (open) => {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('sidebarOverlay').classList.toggle('show', open);
+};
+window.closeModal = (id) => document.getElementById(id).classList.remove('show');
+window.copyText = (text) => { navigator.clipboard?.writeText(text).catch(() => {}); window.showToast('Copied: ' + text, 'success'); };
+window.switchAuthTab = (tab) => {
+  const isLogin = tab === 'login';
+  document.getElementById('tabLogin').classList.toggle('active', isLogin);
+  document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+  document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+  document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+};
+
+function loadLocalDB() {
+  try { const raw = localStorage.getItem(LOCAL_DB_KEY); if (raw) return JSON.parse(raw); } catch (_) {}
+  const seed = {
+    users: [{ uid: 'local-owner-1', name: 'Riton Ali', email: 'ritonff6@gmail.com', balance: 10000, role: 'owner', createdAt: Date.now() }],
+    panels: [
+      { id: 'panel-1', name: 'FF VIP Injector', duration: '7 Days', price: 499, desc: 'Instant key delivery & anti-ban.', keys: ['RITON-VIP1-A1B2-C3D4', 'RITON-VIP1-E5F6-G7H8'] },
+      { id: 'panel-2', name: 'Aimbot Panel Pro', duration: '1 Day', price: 99, desc: 'Smooth head-lock & ESP.', keys: ['RITON-AIM1-K9L8-M7N6'] }
+    ],
+    deposits: [], purchases: [], history: []
+  };
+  saveLocalDB(seed);
+  return seed;
+}
+function saveLocalDB(d) { try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(d)); } catch (_) {} }
+function loadAuthUsers() { try { return JSON.parse(localStorage.getItem(LOCAL_AUTH_KEY) || '[]'); } catch (_) { return []; } }
+function saveAuthUsers(d) { try { localStorage.setItem(LOCAL_AUTH_KEY, JSON.stringify(d)); } catch (_) {} }
+
+function activateLocalSession(userObj, msg) {
+  isLocalOwnerMode = true;
+  currentUser = { uid: userObj.uid };
+  userProfile = userObj;
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  updateHeaderUI();
+  syncLocalState();
+  if (msg) window.showToast(msg, 'success');
+}
+
+window.enterLocalOwnerMode = () => {
+  const dbLocal = loadLocalDB();
+  const typedName = document.getElementById('regName')?.value.trim();
+  const typedEmail = (document.getElementById('regEmail')?.value.trim() || document.getElementById('loginEmail')?.value.trim() || 'ritonff6@gmail.com').toLowerCase();
+  const owner = dbLocal.users[0] || { uid: 'local-owner-1', name: 'Riton Ali', email: typedEmail, balance: 10000, role: 'owner', createdAt: Date.now() };
+  if (typedName) owner.name = typedName;
+  owner.email = typedEmail;
+  owner.role = 'owner';
+  dbLocal.users[0] = owner;
+  saveLocalDB(dbLocal);
+  activateLocalSession(owner, 'Entered Local Owner Mode as ' + owner.name);
+};
+
+function syncLocalState() {
+  const dbLocal = loadLocalDB();
+  allUsers = dbLocal.users || [];
+  allPanels = dbLocal.panels || [];
+  allDeposits = (dbLocal.deposits || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const uid = currentUser?.uid || 'local-owner-1';
+  allMyKeys = (dbLocal.purchases || []).filter(k => k.uid === uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  allHistory = (dbLocal.history || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const me = allUsers.find(u => u.uid === uid) || allUsers[0];
+  if (me) { userProfile = me; updateHeaderUI(); }
+  document.getElementById('pendingDepositBadge').textContent = allDeposits.filter(d => d.status === 'pending').length;
+  render();
+}
+
+function updateHeaderUI() {
+  if (!userProfile) return;
+  const isOwner = userProfile.role === 'owner';
+  document.getElementById('topBalance').textContent = fmtINR(userProfile.balance || 0);
+  document.getElementById('topAvatar').textContent = (userProfile.name || 'RA').slice(0, 2).toUpperCase();
+  document.getElementById('sidebarRoleText').textContent = isOwner ? 'MAIN OWNER' : 'RESELLER';
+  document.getElementById('topOwnerBadge').classList.toggle('hidden', !isOwner);
+  document.getElementById('ownerNavSection').classList.toggle('hidden', !isOwner);
+}
+
+async function initFirebaseSafely() {
+  if (typeof __firebase_config === 'undefined') return;
+  try {
+    const cfg = JSON.parse(__firebase_config);
+    if (!cfg?.apiKey || !cfg?.projectId) return;
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js");
+    const authMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js");
+    const dbMod = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+    const app = initializeApp(cfg);
+    auth = authMod.getAuth(app);
+    db = dbMod.getFirestore(app);
+    fbAuthFns = authMod;
+    fbDbFns = dbMod;
+    firebaseReady = true;
+
+    authMod.onAuthStateChanged(auth, async (user) => {
+      if (isLocalOwnerMode) return;
+      currentUser = user;
+      if (!user) {
+        document.getElementById('appShell').classList.add('hidden');
+        document.getElementById('authScreen').classList.remove('hidden');
+        userProfile = null;
+        return;
+      }
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      try {
+        const snap = await dbMod.getDoc(dbMod.doc(db, 'artifacts', appId, 'public', 'data', 'users', user.uid));
+        if (snap.exists()) { userProfile = snap.data(); updateHeaderUI(); }
+      } catch (_) {}
+      startFirestoreListeners(user.uid);
+    });
+  } catch (e) {
+    console.warn('Firebase fallback to Local Mode:', e);
+  }
+}
+
+function startFirestoreListeners(uid) {
+  unsubs.forEach(fn => fn());
+  unsubs = [];
+  const { collection, onSnapshot } = fbDbFns;
+  unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (snap) => {
+    allUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const me = allUsers.find(u => u.uid === uid || u.id === uid);
+    if (me) { userProfile = me; updateHeaderUI(); }
+    render();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'panels'), (snap) => {
+    allPanels = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    render();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'deposits'), (snap) => {
+    allDeposits = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    document.getElementById('pendingDepositBadge').textContent = allDeposits.filter(d => d.status === 'pending').length;
+    render();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'purchases'), (snap) => {
+    allMyKeys = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(k => k.uid === uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    render();
+  }));
+  unsubs.push(onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'history'), (snap) => {
+    rawHistory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    allHistory = rawHistory.filter(h => userProfile?.role === 'owner' || h.uid === uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    render();
+  }));
+}
+
+window.handleRegister = async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('regPass').value;
+  if (pass.length < 6) return window.showToast('পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।', 'error');
+
+  if (firebaseReady) {
+    try {
+      const cred = await fbAuthFns.createUserWithEmailAndPassword(auth, email, pass);
+      const uid = cred.user.uid;
+      const usersSnap = await fbDbFns.getDocs(fbDbFns.collection(db, 'artifacts', appId, 'public', 'data', 'users'));
+      const hasOwner = usersSnap.docs.some(d => d.data().role === 'owner');
+      const role = hasOwner ? 'user' : 'owner';
+      await fbDbFns.setDoc(fbDbFns.doc(db, 'artifacts', appId, 'public', 'data', 'users', uid), {
+        uid, name, email, balance: role === 'owner' ? 10000 : 0, role, createdAt: Date.now()
+      });
+      window.showToast('Account created!', 'success');
+      return;
+    } catch (err) {
+      if (err?.code !== 'auth/operation-not-allowed') {
+        return window.showToast(err.message || 'Registration failed', 'error');
+      }
+    }
+  }
+
+  const users = loadAuthUsers();
+  const isFirst = users.length === 0;
+  const userObj = users.find(u => u.email === email) || { uid: isFirst ? 'local-owner-1' : 'local-user-' + Date.now(), name, email, pass, balance: isFirst ? 10000 : 0, role: isFirst ? 'owner' : 'user', createdAt: Date.now() };
+  if (!users.some(u => u.email === email)) { users.push(userObj); saveAuthUsers(users); }
+  const dbLocal = loadLocalDB();
+  if (!dbLocal.users.some(u => u.uid === userObj.uid)) { dbLocal.users.push({ uid: userObj.uid, name: userObj.name, email: userObj.email, balance: userObj.balance, role: userObj.role, createdAt: userObj.createdAt }); saveLocalDB(dbLocal); }
+  activateLocalSession(userObj, 'Local Mode-এ অ্যাকাউন্ট তৈরি হয়েছে।');
+};
+
+window.handleLogin = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+
+  if (firebaseReady) {
+    try {
+      await fbAuthFns.signInWithEmailAndPassword(auth, email, pass);
+      window.showToast('Welcome back!', 'success');
+      return;
+    } catch (err) {
+      if (err?.code !== 'auth/operation-not-allowed') {
+        return window.showToast(err.message || 'Invalid credentials', 'error');
+      }
+    }
+  }
+
+  const users = loadAuthUsers();
+  const matched = users.find(u => u.email === email && u.pass === pass);
+  if (matched) return activateLocalSession(matched, 'Logged in via Local Mode!');
+  const dbLocal = loadLocalDB();
+  const owner = dbLocal.users[0] || { uid: 'local-owner-1', name: 'Riton Ali', email, balance: 10000, role: 'owner', createdAt: Date.now() };
+  owner.email = email;
+  saveLocalDB(dbLocal);
+  activateLocalSession(owner, 'Local Owner Mode-এ লগইন হয়েছে।');
+};
+
+window.handleLogout = async () => {
+  unsubs.forEach(fn => fn()); unsubs = [];
+  if (isLocalOwnerMode) {
+    isLocalOwnerMode = false; currentUser = null; userProfile = null;
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+    return;
+  }
+  if (firebaseReady && auth) await fbAuthFns.signOut(auth);
+};
+
+window.navigate = (page) => {
+  const isOwner = userProfile?.role === 'owner';
+  if (['manage-users', 'manage-panels', 'deposit-requests'].includes(page) && !isOwner) return window.showToast('Owner access only!', 'error');
+  currentPage = page;
+  document.getElementById('pageTitle').textContent = page.replace('-', ' ').toUpperCase();
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  window.toggleSidebar(false);
+  render();
+};
+
+function render() {
+  if (!userProfile) return;
+  const c = document.getElementById('content');
+  const isOwner = userProfile.role === 'owner';
+  const totalStock = allPanels.reduce((a, p) => a + (Array.isArray(p.keys) ? p.keys.length : 0), 0);
+
+  if (currentPage === 'dashboard') {
+    c.innerHTML = `
+      <div class="hero">
+        <div><h1>Welcome, <span>${escapeHtml(userProfile.name)}</span></h1><p>RITON ADMIN PANEL (INR ₹)</p></div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-cyan" onclick="window.navigate('deposit')">+ Deposit (Min ₹1)</button>
+          <button class="btn btn-buy" onclick="window.navigate('buy-keys')">BUY KEYS</button>
+          ${isOwner ? `<button class="btn btn-gradient" onclick="window.navigate('manage-panels')">+ Add Panel / Keys</button>` : ''}
+        </div>
+      </div>
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="card"><div class="stat-label">Wallet Balance</div><div class="stat-value" style="color:var(--cyan);">${fmtINR(userProfile.balance || 0)}</div></div>
+        <div class="card"><div class="stat-label">Live Panels</div><div class="stat-value">${allPanels.length}</div></div>
+        <div class="card"><div class="stat-label">${isOwner ? 'Registered Users' : 'Available Stock'}</div><div class="stat-value">${isOwner ? allUsers.length : totalStock}</div></div>
+        <div class="card"><div class="stat-label">My Keys</div><div class="stat-value">${allMyKeys.length}</div></div>
+      </div>
+      <div class="card"><h3 style="margin-bottom:12px;">Recent Activity</h3><div class="table-wrap"><table><thead><tr><th>User</th><th>Type</th><th>Item</th><th>Amount</th></tr></thead><tbody>
+        ${allHistory.slice(0, 5).map(h => `<tr><td>${escapeHtml(h.userName)}</td><td>${escapeHtml(h.type)}</td><td>${escapeHtml(h.item)}</td><td>${escapeHtml(h.amount)}</td></tr>`).join('') || `<tr><td colspan="4" style="text-align:center; color:var(--muted);">No transactions yet.</td></tr>`}
+      </tbody></table></div></div>`;
+  } else if (currentPage === 'deposit') {
+    const presets = [1, 10, 50, 100, 500, 1000, 2000, 5000];
+    const methods = ['UPI / QR', 'PhonePe', 'Paytm', 'Google Pay'];
+    const myDeposits = allDeposits.filter(d => d.uid === currentUser?.uid);
+    c.innerHTML = `<div class="grid-2"><div class="card"><h2>Deposit (Min ₹1)</h2><div class="preset-grid" style="margin-top:12px;">${presets.map(a => `<button class="preset-btn" onclick="window.selectPreset(${a},this)">₹${a}</button>`).join('')}</div><div class="field"><label>Amount</label><input class="input" type="number" id="depAmt" min="1" value="100" /></div><div class="pay-methods">${methods.map(m => `<button class="pay-opt ${selectedPayMethod===m?'selected':''}" onclick="window.selectPay('${m}',this)">${m}</button>`).join('')}</div><div class="field"><label>UTR / Txn ID</label><input class="input" id="depUtr" /></div><button class="btn btn-cyan" style="width:100%;" onclick="window.submitDeposit()">Submit Deposit</button></div><div class="card"><h3>My Deposits</h3><div class="table-wrap"><table><thead><tr><th>Amount</th><th>Method</th><th>UTR</th><th>Status</th></tr></thead><tbody>${myDeposits.map(d=>`<tr><td>${fmtINR(d.amount)}</td><td>${escapeHtml(d.method)}</td><td><span class="key-code">${escapeHtml(d.utr)}</span></td><td>${escapeHtml(d.status)}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);">None</td></tr>`}</tbody></table></div></div></div>`;
+  } else if (currentPage === 'deposit-requests' && isOwner) {
+    c.innerHTML = `<div class="table-wrap"><table><thead><tr><th>User</th><th>Amount</th><th>UTR</th><th>Status</th><th>Action</th></tr></thead><tbody>${allDeposits.map(d=>`<tr><td>${escapeHtml(d.userName)}</td><td>${fmtINR(d.amount)}</td><td>${escapeHtml(d.utr)}</td><td>${escapeHtml(d.status)}</td><td>${d.status==='pending'?`<button class="btn btn-success btn-sm" onclick="window.approveDeposit('${d.id}','${d.uid}',${d.amount},'${escapeHtml(d.userName)}')">Approve</button> <button class="btn btn-danger btn-sm" onclick="window.rejectDeposit('${d.id}')">Reject</button>`:'Done'}</td></tr>`).join('')||`<tr><td colspan="5" style="text-align:center;color:var(--muted);">No requests</td></tr>`}</tbody></table></div>`;
+  } else if (currentPage === 'manage-users' && isOwner) {
+    c.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Balance</th><th>Action</th></tr></thead><tbody>${allUsers.map(u=>`<tr><td>${escapeHtml(u.name)}</td><td>${escapeHtml(u.email)}</td><td>${escapeHtml(u.role)}</td><td>${fmtINR(u.balance)}</td><td><button class="btn btn-ghost btn-sm" onclick="window.openBalModal('${u.uid}','${escapeHtml(u.name)}',${u.balance||0})">Adjust ₹</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if (currentPage === 'manage-panels' && isOwner) {
+    c.innerHTML = `<div class="grid-2" style="margin-bottom:20px;"><div class="card"><h3>Add Panel</h3><form onsubmit="window.addPanel(event)"><div class="field"><label>Name</label><input class="input" id="newPName" required /></div><div class="field"><label>Duration</label><input class="input" id="newPDuration" required /></div><div class="field"><label>Price (₹)</label><input class="input" type="number" id="newPPrice" min="1" required /></div><div class="field"><label>Description</label><input class="input" id="newPDesc" required /></div><button class="btn btn-gradient" style="width:100%;">+ Add Panel</button></form></div><div class="card"><h3>Add Keys</h3><form onsubmit="window.addKeys(event)"><div class="field"><label>Panel</label><select class="select" id="keyPanelSel">${allPanels.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} (${(p.keys||[]).length})</option>`).join('')}</select></div><button type="button" class="btn btn-ghost btn-sm" style="margin-bottom:8px;" onclick="window.fillGenKeys()">Auto-Generate 5 Keys</button><div class="field"><textarea class="textarea" id="bulkKeysTa"></textarea></div><button class="btn btn-buy" style="width:100%;">Save Keys</button></form></div></div><div class="table-wrap"><table><thead><tr><th>Panel</th><th>Duration</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>${allPanels.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${escapeHtml(p.duration)}</td><td>${fmtINR(p.price)}</td><td>${(p.keys||[]).length}</td><td><button class="btn btn-ghost btn-sm" onclick="window.openEditPanel('${p.id}')">Edit</button> <button class="btn btn-danger btn-sm" onclick="window.deletePanel('${p.id}')">Delete</button></td></tr>`).join('')}</tbody></table></div>`;
+  } else if (currentPage === 'buy-keys') {
+    c.innerHTML = `<div class="grid-3">${allPanels.map(p=>`<div class="card"><h3>${escapeHtml(p.name)}</h3><p style="color:var(--muted);font-size:12px;margin:6px 0 14px;">${escapeHtml(p.desc||'')} (${(p.keys||[]).length} stock)</p><div style="display:flex;justify-content:space-between;align-items:center;"><strong>${fmtINR(p.price)}</strong><button class="btn btn-buy" onclick="window.buyPanel('${p.id}')">BUY</button></div></div>`).join('')}</div>`;
+  } else if (currentPage === 'my-keys') {
+    c.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Key</th><th>Panel</th><th>Duration</th><th>Copy</th></tr></thead><tbody>${allMyKeys.map(k=>`<tr><td><span class="key-code">${escapeHtml(k.key)}</span></td><td>${escapeHtml(k.panelName)}</td><td>${escapeHtml(k.duration)}</td><td><button class="btn btn-ghost btn-sm" onclick="window.copyText('${escapeHtml(k.key)}')">Copy</button></td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);">No keys yet</td></tr>`}</tbody></table></div>`;
+  } else if (currentPage === 'history') {
+    c.innerHTML = `<div class="table-wrap"><table><thead><tr><th>User</th><th>Type</th><th>Item</th><th>Amount</th></tr></thead><tbody>${allHistory.map(h=>`<tr><td>${escapeHtml(h.userName)}</td><td>${escapeHtml(h.type)}</td><td>${escapeHtml(h.item)}</td><td>${escapeHtml(h.amount)}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+}
+
+window.selectPreset = (amt, btn) => { document.getElementById('depAmt').value = amt; document.querySelectorAll('.preset-btn').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); };
+window.selectPay = (m, btn) => { selectedPayMethod = m; document.querySelectorAll('.pay-opt').forEach(b=>b.classList.remove('selected')); btn.classList.add('selected'); };
+window.submitDeposit = () => {
+  const amount = parseFloat(document.getElementById('depAmt').value);
+  const utr = document.getElementById('depUtr').value.trim();
+  if (isNaN(amount) || amount < 1 || !utr) return window.showToast('Min ₹1 & UTR required.', 'error');
+  const dbLocal = loadLocalDB();
+  dbLocal.deposits.push({ id: 'dep-'+Date.now(), uid: currentUser.uid, userName: userProfile.name, userEmail: userProfile.email, amount, method: selectedPayMethod, utr, status: 'pending', createdAt: Date.now() });
+  saveLocalDB(dbLocal); document.getElementById('depUtr').value = ''; syncLocalState(); window.showToast('Deposit submitted!', 'success');
+};
+window.approveDeposit = (depId, uid, amount, userName) => {
+  const dbLocal = loadLocalDB();
+  const u = dbLocal.users.find(x=>x.uid===uid); if (u) u.balance = (Number(u.balance)||0) + Number(amount);
+  const d = dbLocal.deposits.find(x=>x.id===depId); if (d) d.status = 'approved';
+  dbLocal.history.push({ uid, userName, type: 'Deposit', item: 'Approved', amount: '+'+fmtINR(amount), createdAt: Date.now() });
+  saveLocalDB(dbLocal); syncLocalState(); window.showToast('Approved!', 'success');
+};
+window.rejectDeposit = (depId) => { const dbLocal = loadLocalDB(); const d = dbLocal.deposits.find(x=>x.id===depId); if (d) d.status='rejected'; saveLocalDB(dbLocal); syncLocalState(); };
+window.openBalModal = (uid, name, bal) => { document.getElementById('balModalUid').value=uid; document.getElementById('balModalUser').textContent=`${name} (${fmtINR(bal)})`; document.getElementById('balModal').classList.add('show'); };
+window.adjustUserBalance = (dir) => { const uid=document.getElementById('balModalUid').value; const amt=parseFloat(document.getElementById('balModalAmt').value); if(!amt||amt<=0) return; const dbLocal=loadLocalDB(); const u=dbLocal.users.find(x=>x.uid===uid); if(u) u.balance=Math.max(0,(Number(u.balance)||0)+dir*amt); saveLocalDB(dbLocal); window.closeModal('balModal'); syncLocalState(); };
+window.addPanel = (e) => { e.preventDefault(); const dbLocal=loadLocalDB(); dbLocal.panels.push({ id:'panel-'+Date.now(), name:newPName.value.trim(), duration:newPDuration.value.trim(), price:parseFloat(newPPrice.value), desc:newPDesc.value.trim(), keys:[] }); saveLocalDB(dbLocal); e.target.reset(); syncLocalState(); window.showToast('Panel added!', 'success'); };
+window.fillGenKeys = () => { const ta=document.getElementById('bulkKeysTa'); ta.value = Array.from({length:5},()=>genKey()).join('\n'); };
+window.addKeys = (e) => { e.preventDefault(); const id=document.getElementById('keyPanelSel').value; const lines=document.getElementById('bulkKeysTa').value.split('\n').map(s=>s.trim()).filter(Boolean); if(!lines.length) return; const dbLocal=loadLocalDB(); const p=dbLocal.panels.find(x=>x.id===id); if(p) p.keys=[...(p.keys||[]),...lines]; saveLocalDB(dbLocal); document.getElementById('bulkKeysTa').value=''; syncLocalState(); window.showToast('Keys saved!', 'success'); };
+window.openEditPanel = (id) => { const p=allPanels.find(x=>x.id===id); if(!p) return; editPanelId.value=p.id; editPanelName.value=p.name; editPanelDuration.value=p.duration; editPanelPrice.value=p.price; editPanelDesc.value=p.desc||''; document.getElementById('editPanelModal').classList.add('show'); };
+window.saveEditPanel = (e) => { e.preventDefault(); const dbLocal=loadLocalDB(); const p=dbLocal.panels.find(x=>x.id===editPanelId.value); if(p){ p.name=editPanelName.value.trim(); p.duration=editPanelDuration.value.trim(); p.price=parseFloat(editPanelPrice.value); p.desc=editPanelDesc.value.trim(); } saveLocalDB(dbLocal); window.closeModal('editPanelModal'); syncLocalState(); };
+window.deletePanel = (id) => { const dbLocal=loadLocalDB(); dbLocal.panels=dbLocal.panels.filter(x=>x.id!==id); saveLocalDB(dbLocal); syncLocalState(); };
+window.buyPanel = (id) => {
+  const dbLocal=loadLocalDB(); const p=dbLocal.panels.find(x=>x.id===id); const u=dbLocal.users.find(x=>x.uid===currentUser.uid);
+  if(!p||!u) return; if((u.balance||0)<p.price) return window.showToast('Insufficient balance!', 'error');
+  if(!(p.keys||[]).length) return window.showToast('Out of stock!', 'error');
+  const key=p.keys.shift(); u.balance-=p.price;
+  dbLocal.purchases.push({ uid:u.uid, key, panelName:p.name, duration:p.duration, createdAt:Date.now() });
+  dbLocal.history.push({ uid:u.uid, userName:u.name, type:'Purchase', item:p.name, amount:'-'+fmtINR(p.price), createdAt:Date.now() });
+  saveLocalDB(dbLocal); syncLocalState(); window.showToast('Key: '+key, 'success');
+};
+
+initFirebaseSafely();
+</script>
+</body>
+</html>
